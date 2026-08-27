@@ -1,0 +1,269 @@
+/* driver.css — Driver App styles (mobile-first, single-hand use) */
+
+body.driver-body {
+  background: radial-gradient(ellipse at top, #0d1f3c 0%, var(--clr-bg-deep) 60%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.driver-app {
+  width: 100%;
+  max-width: 480px;
+  padding: var(--space-lg);
+  padding-bottom: 40px;
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.driver-header {
+  text-align: center;
+  padding: var(--space-xl) 0 var(--space-lg);
+}
+.driver-header .logo {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--clr-primary), #0284c7);
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin: 0 auto var(--space-md);
+  box-shadow: 0 8px 32px rgba(56,189,248,0.35);
+  animation: float 3s ease-in-out infinite;
+}
+.driver-header h1 { font-size: 1.6rem; margin-bottom: 4px; }
+.driver-header p  { color: var(--clr-text-muted); font-size: 0.88rem; }
+
+/* ── Status Card ─────────────────────────────────────────────── */
+.status-card {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.status-row:last-child { border-bottom: none; padding-bottom: 0; }
+.status-key { font-size: 0.8rem; color: var(--clr-text-muted); font-weight: 500; }
+.status-val { font-size: 0.9rem; font-weight: 600; }
+
+/* GPS coordinates display */
+.gps-display {
+  font-family: 'Outfit', monospace;
+  font-size: 0.82rem;
+  color: var(--clr-primary);
+  background: rgba(56,189,248,0.08);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Big GPS Share Button ─────────────────────────────────────── */
+.gps-share-section { text-align: center; margin-bottom: var(--space-lg); }
+
+.btn-gps-share {
+  width: 100%;
+  padding: 20px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-radius: var(--radius-lg);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  font-family: 'Outfit', sans-serif;
+}
+.btn-gps-share.inactive {
+  background: linear-gradient(135deg, #1e3a5f, #163456);
+  color: var(--clr-primary);
+  border: 2px dashed rgba(56,189,248,0.4);
+}
+.btn-gps-share.inactive:hover {
+  border-color: var(--clr-primary);
+  box-shadow: 0 0 32px rgba(56,189,248,0.2);
+}
+.btn-gps-share.active {
+  background: linear-gradient(135deg, #0d4f3c, #065f46);
+  color: var(--clr-success);
+  border: 2px solid rgba(34,197,94,0.4);
+  box-shadow: 0 8px 32px rgba(34,197,94,0.2);
+  animation: pulse 2s ease infinite;
+}
+.btn-gps-share .btn-icon { font-size: 1.6rem; }
+.gps-share-meta {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--clr-text-dim);
+}
+
+/* ── Trip Buttons ─────────────────────────────────────────────── */
+.trip-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+/* ── Occupancy Selector ───────────────────────────────────────── */
+.occupancy-section { margin-bottom: var(--space-md); }
+.occupancy-section h3 {
+  font-size: 0.85rem;
+  color: var(--clr-text-muted);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-sm);
+}
+.occupancy-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-sm);
+}
+.occ-btn {
+  padding: 14px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--clr-border);
+  background: rgba(255,255,255,0.03);
+  color: var(--clr-text-muted);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.occ-btn .occ-emoji { font-size: 1.5rem; }
+.occ-btn:hover { border-color: var(--clr-border-glow); transform: translateY(-2px); }
+.occ-btn.selected.empty    { background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.5); color:var(--clr-success); }
+.occ-btn.selected.moderate { background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.5); color:var(--clr-amber); }
+.occ-btn.selected.full     { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.5); color:var(--clr-danger); }
+
+/* ── Alert Section ────────────────────────────────────────────── */
+.alert-section { margin-bottom: var(--space-md); }
+.alert-section h3 {
+  font-size: 0.85rem;
+  color: var(--clr-text-muted);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-sm);
+}
+.alert-type-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.alert-type-btn {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--clr-border);
+  background: transparent;
+  color: var(--clr-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.alert-type-btn.selected.emergency { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.5); color:var(--clr-danger); }
+.alert-type-btn.selected.delay     { background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.5); color:var(--clr-amber); }
+
+/* ── Login Screen ─────────────────────────────────────────────── */
+.login-card {
+  padding: var(--space-xl);
+  margin-top: var(--space-xl);
+}
+.login-card h2 { margin-bottom: var(--space-lg); text-align: center; font-size: 1.5rem; }
+.login-form { display: flex; flex-direction: column; gap: var(--space-md); }
+
+/* ── Ping Log ─────────────────────────────────────────────────── */
+.ping-log {
+  font-size: 0.75rem;
+  color: var(--clr-text-dim);
+  font-family: monospace;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  height: 80px;
+  overflow-y: auto;
+}
+.ping-entry { line-height: 1.8; }
+.ping-entry.ok  { color: var(--clr-success); }
+.ping-entry.err { color: var(--clr-danger); }
+
+/* ── Mobile Responsive ──────────────────────────────────────── */
+@media (max-width: 600px) {
+  /* Full-bleed layout on small phones */
+  body.driver-body {
+    align-items: stretch;
+    padding: 0;
+    background-attachment: fixed;
+  }
+
+  .driver-app {
+    max-width: 100%;
+    padding: var(--space-md);
+    padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom, 16px));
+  }
+
+  /* Compact header */
+  .driver-header {
+    padding: var(--space-lg) 0 var(--space-md);
+  }
+  .driver-header .logo {
+    width: 52px; height: 52px;
+    font-size: 1.6rem;
+  }
+  .driver-header h1 { font-size: 1.3rem; }
+
+  /* Trip controls — stack full width on small screens */
+  .trip-controls {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
+
+  /* GPS button — large thumb target */
+  .btn-gps-share {
+    padding: 18px;
+    font-size: 1rem;
+  }
+  .btn-gps-share .btn-icon { font-size: 1.4rem; }
+
+  /* Occupancy buttons — bigger tap area */
+  .occ-btn {
+    padding: 16px 6px;
+    font-size: 0.82rem;
+  }
+  .occ-btn .occ-emoji { font-size: 1.6rem; }
+
+  /* Alert buttons */
+  .alert-type-btns { grid-template-columns: 1fr 1fr; }
+  .alert-type-btn { padding: 12px 8px; font-size: 0.8rem; min-height: 48px; }
+
+  /* Login card */
+  .login-card { padding: var(--space-lg); margin-top: var(--space-lg); }
+  .login-card h2 { font-size: 1.3rem; }
+
+  /* Ping log */
+  .ping-log { height: 70px; font-size: 0.72rem; }
+}
+
+/* Very small phones (SE, etc.) */
+@media (max-width: 360px) {
+  .occupancy-btns { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .occ-btn { padding: 12px 4px; font-size: 0.75rem; }
+}
+

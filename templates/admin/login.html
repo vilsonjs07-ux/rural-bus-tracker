@@ -1,0 +1,38 @@
+<!-- templates/admin/login.html — Admin Login -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Rural Bus Tracker</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; height: 100vh; }
+        .login-box { width: 100%; max-width: 400px; padding: var(--space-xl); }
+        .logo { font-size: 3rem; text-align: center; margin-bottom: var(--space-md); }
+    </style>
+</head>
+<body>
+    <div class="glass-card login-box">
+        <div class="logo">⚙️</div>
+        <h2 style="text-align:center; margin-bottom:var(--space-lg)">Admin Dashboard</h2>
+        
+        {% if error %}
+            <div class="alert-banner danger mb-md">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" class="login-form">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-input" required>
+            </div>
+            <button type="submit" class="btn btn-primary mt-sm" style="width:100%; justify-content:center; padding:12px">Login</button>
+        </form>
+        <div class="text-center mt-md text-xs text-muted">Default: admin / admin123</div>
+    </div>
+</body>
+</html>

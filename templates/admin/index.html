@@ -1,0 +1,129 @@
+<!-- templates/admin/index.html — Admin Dashboard Main -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <!-- Nav overlay (closes sidebar when tapped on mobile) -->
+    <div class="nav-overlay" id="nav-overlay" onclick="closeNav()"></div>
+
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="admin-nav" id="admin-nav">
+            <div class="nav-logo">
+                <div class="logo-mark">⚙️</div>
+                <span>Fleet Admin</span>
+            </div>
+            <div class="p-md pb-0 text-xs text-muted" style="text-transform:uppercase; letter-spacing:1px">Dashboard</div>
+            <a href="/admin/" class="nav-link active"><span class="nav-icon">📊</span> Overview</a>
+            
+            <div class="p-md pb-0 text-xs text-muted mt-sm" style="text-transform:uppercase; letter-spacing:1px">Management</div>
+            <a href="/admin/buses" class="nav-link"><span class="nav-icon">🚌</span> Buses</a>
+            <a href="/admin/routes" class="nav-link"><span class="nav-icon">🗺️</span> Routes</a>
+            <a href="/admin/drivers" class="nav-link"><span class="nav-icon">🧑‍✈️</span> Drivers</a>
+            <a href="/admin/stops" class="nav-link"><span class="nav-icon">🚏</span> Stops & QR</a>
+            
+            <div class="p-md pb-0 text-xs text-muted mt-sm" style="text-transform:uppercase; letter-spacing:1px">Monitoring</div>
+            <a href="/admin/alerts" class="nav-link">
+                <span class="nav-icon">🚨</span> Alerts
+                {% if stats.active_alerts > 0 %}
+                <span class="nav-badge" id="nav-alert-badge">{{ stats.active_alerts }}</span>
+                {% endif %}
+            </a>
+            <a href="/admin/trips" class="nav-link"><span class="nav-icon">📋</span> Trip History</a>
+            
+            <div class="nav-footer">
+                <a href="/admin/logout" class="btn btn-ghost btn-sm w-full" style="justify-content:center">Logout</a>
+            </div>
+        </nav>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="flex items-center gap-md">
+                    <button class="btn-hamburger" onclick="openNav()" aria-label="Open menu">☰</button>
+                    <h2>System Overview</h2>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                
+                <div class="stats-grid">
+                    <div class="stat-card-admin">
+                        <div class="icon text-primary">🚌</div>
+                        <div class="value">{{ stats.active_buses }} <span style="font-size:1rem;color:var(--clr-text-muted)">/ {{ stats.total_buses }}</span></div>
+                        <div class="label">Buses Active</div>
+                    </div>
+                    <div class="stat-card-admin">
+                        <div class="icon text-amber">⚠️</div>
+                        <div class="value text-amber" id="dash-alert-count">{{ stats.active_alerts }}</div>
+                        <div class="label">Active Alerts</div>
+                    </div>
+                    <div class="stat-card-admin">
+                        <div class="icon text-success">🗺️</div>
+                        <div class="value text-success">{{ stats.total_routes }}</div>
+                        <div class="label">Total Routes</div>
+                    </div>
+                    <div class="stat-card-admin">
+                        <div class="icon" style="color:#a855f7">🧑‍✈️</div>
+                        <div class="value" style="color:#a855f7">{{ stats.total_drivers }}</div>
+                        <div class="label">Registered Drivers</div>
+                    </div>
+                </div>
+
+                <div class="map-panel">
+                    <div class="map-panel-header">
+                        <h3>Live Fleet Map</h3>
+                    </div>
+                    <div id="admin-map"></div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/confidence_ui.js"></script>
+    <script src="/static/js/notifications.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap('admin-map');
+            fetchBuses();
+            setInterval(fetchBuses, 5000);
+
+            startAdminAlertPolling(alert => {
+                const b = document.getElementById('dash-alert-count');
+                if (b) b.textContent = parseInt(b.textContent) + 1;
+                const nb = document.getElementById('nav-alert-badge');
+                if (nb) nb.textContent = parseInt(nb.textContent) + 1;
+            });
+        });
+
+        async function fetchBuses() {
+            try {
+                const res = await fetch('/api/location?all=1');
+                const data = await res.json();
+                if (data.success) updateBusMarkers(data.buses);
+            } catch (e) {}
+        }
+        function openNav() {
+            document.getElementById('admin-nav').classList.add('open');
+            document.getElementById('nav-overlay').classList.add('visible');
+        }
+        function closeNav() {
+            document.getElementById('admin-nav').classList.remove('open');
+            document.getElementById('nav-overlay').classList.remove('visible');
+        }
+        // Close nav when any link inside it is clicked on mobile
+        document.querySelectorAll('.admin-nav .nav-link').forEach(l => {
+            l.addEventListener('click', closeNav);
+        });
+    </script>
+</body>
+</html>

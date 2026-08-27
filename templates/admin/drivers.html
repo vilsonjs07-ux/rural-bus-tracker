@@ -1,0 +1,130 @@
+﻿<!-- templates/admin/drivers.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Drivers - Admin</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>`n    <!-- Nav overlay -->`n    <div class="nav-overlay" id="nav-overlay" onclick="closeNav()"></div>
+    <div class="admin-layout">
+        <nav class="admin-nav" id="admin-nav">
+            <div class="nav-logo">
+                <div class="logo-mark">âš™ï¸</div>
+                <span>Fleet Admin</span>
+            </div>
+            <a href="/admin/" class="nav-link"><span class="nav-icon">ðŸ“Š</span> Overview</a>
+            <a href="/admin/buses" class="nav-link"><span class="nav-icon">ðŸšŒ</span> Buses</a>
+            <a href="/admin/routes" class="nav-link"><span class="nav-icon">ðŸ—ºï¸</span> Routes</a>
+            <a href="/admin/drivers" class="nav-link active"><span class="nav-icon">ðŸ§‘â€âœˆï¸</span> Drivers</a>
+            <a href="/admin/stops" class="nav-link"><span class="nav-icon">ðŸš</span> Stops & QR</a>
+            <a href="/admin/alerts" class="nav-link"><span class="nav-icon">ðŸš¨</span> Alerts</a>
+            <a href="/admin/trips" class="nav-link"><span class="nav-icon">ðŸ“‹</span> Trip History</a>
+            <div class="nav-footer">
+                <a href="/admin/logout" class="btn btn-ghost btn-sm w-full" style="justify-content:center">Logout</a>
+            </div>
+        </nav>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="flex items-center gap-md">
+                    <button class="btn-hamburger" onclick="openNav()" aria-label="Open menu">&#x2630;</button>
+                    <h2>Manage Drivers</h2>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="table-panel">
+                    <div class="table-panel-header">
+                        <h3>Registered Drivers</h3>
+                        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Driver</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Phone</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in drivers %}
+                                <tr>
+                                    <td>{{ d.driver_id }}</td>
+                                    <td class="font-bold text-primary">{{ d.name }}</td>
+                                    <td>{{ d.phone }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Modal -->
+    <div id="add-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Add New Driver</h3>
+                <button class="modal-close" onclick="closeAddModal()">Ã—</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="driver_name" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="tel" id="driver_phone" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="driver_pass" class="form-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveDriver()">Save Driver</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+        
+        async function saveDriver() {
+            const name  = document.getElementById('driver_name').value;
+            const phone = document.getElementById('driver_phone').value;
+            const pass  = document.getElementById('driver_pass').value;
+            if (!name || !phone || !pass) return alert('All fields required');
+            
+            const res = await fetch('/api/drivers', {
+                method: 'POST',
+                body: JSON.stringify({ name: name, phone: phone, password: pass })
+            });
+            if (res.ok) location.reload();
+            else alert('Failed to create driver');
+        }
+    </script>
+    <script>
+        function openNav() {
+            document.getElementById('admin-nav').classList.add('open');
+            document.getElementById('nav-overlay').classList.add('visible');
+        }
+        function closeNav() {
+            document.getElementById('admin-nav').classList.remove('open');
+            document.getElementById('nav-overlay').classList.remove('visible');
+        }
+        document.querySelectorAll('.admin-nav .nav-link').forEach(function(l) {
+            l.addEventListener('click', closeNav);
+        });
+    </script></body>
+</html>
+
+

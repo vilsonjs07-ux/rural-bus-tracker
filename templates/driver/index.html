@@ -1,0 +1,510 @@
+<!-- templates/driver/index.html — Driver App -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Console - Rural Bus Tracker</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/driver.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .auth-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.06);
+            padding: 4px;
+            border-radius: 10px;
+        }
+        .auth-tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .auth-tab-btn.active {
+            background: var(--clr-primary, #38bdf8);
+            color: #04121e;
+        }
+        #driver-map {
+            width: 100%;
+            height: 280px;
+            border-radius: 14px;
+            margin: 12px 0 16px 0;
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            z-index: 1;
+        }
+        .live-loc-hud {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.82rem;
+        }
+        .hud-item { display: flex; flex-direction: column; gap: 2px; }
+        .hud-label { color: #94a3b8; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .hud-val { color: #38bdf8; font-family: monospace; font-weight: 700; font-size: 0.88rem; }
+        .custom-driver-marker {
+            background: #0284c7;
+            color: white;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.8);
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.8); }
+            70% { box-shadow: 0 0 0 14px rgba(56, 189, 248, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+    </style>
+</head>
+<body class="driver-body">
+    <div class="driver-app">
+        <!-- Login / Register Card -->
+        <div id="login-view" class="glass-card login-card">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" id="tab-login-btn" onclick="switchAuthTab('login')">Driver Login</button>
+                <button type="button" class="auth-tab-btn" id="tab-reg-btn" onclick="switchAuthTab('register')">Register / Add Phone</button>
+            </div>
+
+            <div id="login-error" class="alert-banner danger hidden mb-md"></div>
+            <div id="login-success" class="alert-banner success hidden mb-md"></div>
+
+            <!-- Login Form -->
+            <form id="form-login" class="login-form" onsubmit="event.preventDefault(); driverLogin();">
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" id="login-phone" class="form-input" placeholder="e.g. 9876543210" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="login-pass" class="form-input" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:14px">Login to Console</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="form-register" class="login-form hidden" onsubmit="event.preventDefault(); driverRegister();">
+                <div class="form-group">
+                    <label class="form-label">Your Name</label>
+                    <input type="text" id="reg-name" class="form-input" placeholder="e.g. John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Your Phone Number</label>
+                    <input type="tel" id="reg-phone" class="form-input" placeholder="e.g. 9876543210" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="reg-pass" class="form-input" placeholder="Create a password" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Bus</label>
+                    <select id="reg-bus" class="form-input">
+                        <option value="">-- Select a Bus to Drive --</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:14px; background:#059669;">Register & Start Driving</button>
+            </form>
+        </div>
+
+        <!-- Main App View -->
+        <div id="app-view" class="hidden">
+            <div class="driver-header">
+                <div class="logo">🚌</div>
+                <h1 id="driver-name-display">Welcome</h1>
+                <p id="bus-assignment-display">Loading assignment...</p>
+                <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
+                    <a href="/" class="btn btn-ghost btn-sm">Home</a>
+                    <button class="btn btn-ghost btn-sm" onclick="driverLogout()">Logout</button>
+                </div>
+            </div>
+
+            <!-- Live Interactive Map Section -->
+            <div class="glass-card p-md" style="margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="font-size:0.95rem; color:#38bdf8; margin:0;">📍 Exact Live Location</h3>
+                    <button class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 8px;" onclick="locateUserImmediately()">🎯 Center GPS</button>
+                </div>
+                
+                <div id="driver-map"></div>
+
+                <div class="live-loc-hud">
+                    <div class="hud-item">
+                        <span class="hud-label">Latitude</span>
+                        <span class="hud-val" id="hud-lat">--</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-label">Longitude</span>
+                        <span class="hud-val" id="hud-lng">--</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-label">GPS Accuracy</span>
+                        <span class="hud-val" id="hud-acc">--</span>
+                    </div>
+                    <div class="hud-item">
+                        <span class="hud-label">Speed / Pings</span>
+                        <span class="hud-val" id="hud-spd">0 km/h (0 pings)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="trip-controls" id="trip-controls">
+                <button class="btn btn-success" style="background:#059669; color:#fff;" onclick="startTrip()">Start Trip</button>
+                <button class="btn btn-ghost" onclick="endTrip()">End Trip</button>
+            </div>
+
+            <div id="trip-active-ui" class="hidden">
+                <!-- Big GPS Share Button -->
+                <div class="gps-share-section">
+                    <button id="btn-gps" class="btn-gps-share inactive" onclick="toggleGps()">
+                        <span class="btn-icon">📡</span>
+                        <span id="gps-btn-text">Start Sharing GPS</span>
+                    </button>
+                    <div class="gps-share-meta" id="gps-meta">Not sharing location.</div>
+                </div>
+
+                <!-- Occupancy -->
+                <div class="glass-card p-md occupancy-section">
+                    <h3>Current Occupancy</h3>
+                    <div class="occupancy-btns">
+                        <button class="occ-btn empty" onclick="setOccupancy('Empty')">
+                            <span class="occ-emoji">🟢</span> Empty
+                        </button>
+                        <button class="occ-btn moderate" onclick="setOccupancy('Moderate')">
+                            <span class="occ-emoji">🟡</span> Moderate
+                        </button>
+                        <button class="occ-btn full" onclick="setOccupancy('Full')">
+                            <span class="occ-emoji">🔴</span> Full
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Alerts -->
+                <div class="glass-card p-md alert-section">
+                    <h3>Send Alert</h3>
+                    <div class="alert-type-btns">
+                        <button class="alert-type-btn emergency" onclick="sendAlert('Emergency', 'Bus Breakdown / Emergency')">🚨 Breakdown</button>
+                        <button class="alert-type-btn delay" onclick="sendAlert('Delay', 'Heavy Traffic / Delay')">⏰ Delay</button>
+                    </div>
+                </div>
+
+                <!-- Ping Log -->
+                <div class="ping-log" id="ping-log"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS & Geolocation Script -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/gps_share.js"></script>
+    <script>
+        let _driverBusId = null;
+        let _driverMap = null;
+        let _driverMarker = null;
+        let _accuracyCircle = null;
+
+        // Load available buses for registration
+        async function loadAvailableBuses() {
+            try {
+                const res = await fetch('/api/drivers/available-buses');
+                const data = await res.json();
+                if (data.success) {
+                    const sel = document.getElementById('reg-bus');
+                    sel.innerHTML = '<option value="">-- Select a Bus to Drive --</option>';
+                    data.buses.forEach(b => {
+                        const opt = document.createElement('option');
+                        opt.value = b.bus_id;
+                        opt.textContent = `${b.bus_number} — ${b.route_name || b.start_place + ' → ' + b.destination}`;
+                        sel.appendChild(opt);
+                    });
+                }
+            } catch(e) {}
+        }
+        loadAvailableBuses();
+
+        // Switch between login & register tabs
+        function switchAuthTab(tab) {
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-success').classList.add('hidden');
+            if (tab === 'login') {
+                document.getElementById('tab-login-btn').classList.add('active');
+                document.getElementById('tab-reg-btn').classList.remove('active');
+                document.getElementById('form-login').classList.remove('hidden');
+                document.getElementById('form-register').classList.add('hidden');
+            } else {
+                document.getElementById('tab-reg-btn').classList.add('active');
+                document.getElementById('tab-login-btn').classList.remove('active');
+                document.getElementById('form-register').classList.remove('hidden');
+                document.getElementById('form-login').classList.add('hidden');
+            }
+        }
+
+        // --- Register ---
+        async function driverRegister() {
+            const name  = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const pass  = document.getElementById('reg-pass').value;
+            const busId = document.getElementById('reg-bus').value;
+            const err   = document.getElementById('login-error');
+
+            try {
+                const res = await fetch('/api/drivers/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, phone, password: pass, bus_id: busId || null })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    onDriverAuthenticated(data);
+                } else {
+                    err.textContent = data.error || 'Registration failed';
+                    err.classList.remove('hidden');
+                }
+            } catch(e) {
+                err.textContent = 'Network error occurred';
+                err.classList.remove('hidden');
+            }
+        }
+
+        // --- Login ---
+        async function driverLogin() {
+            const phone = document.getElementById('login-phone').value.trim();
+            const pass  = document.getElementById('login-pass').value;
+            const err   = document.getElementById('login-error');
+            
+            try {
+                const res = await fetch('/api/drivers/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ phone: phone, password: pass })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    onDriverAuthenticated(data);
+                } else {
+                    err.textContent = data.error || 'Invalid phone or password';
+                    err.classList.remove('hidden');
+                }
+            } catch(e) {
+                err.textContent = "Network error";
+                err.classList.remove('hidden');
+            }
+        }
+
+        function onDriverAuthenticated(data) {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('driver-name-display').textContent = `Welcome, ${data.name}`;
+            
+            if (data.bus) {
+                _driverBusId = data.bus.bus_id;
+                document.getElementById('bus-assignment-display').textContent = `Assigned to Bus: ${data.bus.bus_number}`;
+            } else {
+                document.getElementById('bus-assignment-display').textContent = 'No bus assigned yet.';
+            }
+
+            // Initialize Map
+            initDriverMap();
+            // Automatically prompt to locate
+            locateUserImmediately();
+        }
+
+        // --- Interactive Map ---
+        function initDriverMap() {
+            if (_driverMap) return;
+            _driverMap = L.map('driver-map').setView([10.3624, 77.9695], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(_driverMap);
+
+            setTimeout(() => { _driverMap.invalidateSize(); }, 300);
+        }
+
+        function updateMapLocation(lat, lng, accuracy, speed, heading) {
+            if (!_driverMap) initDriverMap();
+
+            document.getElementById('hud-lat').textContent = lat.toFixed(5);
+            document.getElementById('hud-lng').textContent = lng.toFixed(5);
+            document.getElementById('hud-acc').textContent = accuracy ? `±${Math.round(accuracy)} m` : 'Accurate';
+            
+            const spdText = speed ? `${Math.round(speed)} km/h` : 'Stationary';
+            document.getElementById('hud-spd').textContent = `${spdText}`;
+
+            const latLng = [lat, lng];
+
+            if (!_driverMarker) {
+                const icon = L.divIcon({
+                    className: 'custom-driver-marker',
+                    html: '🚌',
+                    iconSize: [38, 38],
+                    iconAnchor: [19, 19]
+                });
+                _driverMarker = L.marker(latLng, { icon: icon }).addTo(_driverMap);
+                _driverMarker.bindPopup(`<strong>Your Current Location</strong><br>Lat: ${lat.toFixed(5)}<br>Lng: ${lng.toFixed(5)}`).openPopup();
+            } else {
+                _driverMarker.setLatLng(latLng);
+            }
+
+            if (accuracy) {
+                if (!_accuracyCircle) {
+                    _accuracyCircle = L.circle(latLng, { radius: accuracy, color: '#38bdf8', fillOpacity: 0.15 }).addTo(_driverMap);
+                } else {
+                    _accuracyCircle.setLatLng(latLng);
+                    _accuracyCircle.setRadius(accuracy);
+                }
+            }
+
+            _driverMap.setView(latLng, 16);
+        }
+
+        function locateUserImmediately() {
+            if (!navigator.geolocation) return alert('Geolocation is not supported by your browser.');
+            
+            document.getElementById('hud-acc').textContent = 'Acquiring GPS...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const c = pos.coords;
+                    updateMapLocation(c.latitude, c.longitude, c.accuracy, c.speed ? c.speed * 3.6 : 0, c.heading);
+                    logPing(`Current location found: ${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)}`, true);
+                    
+                    // If trip is started or bus assigned, send immediately
+                    if (_driverBusId && getGpsState().active) {
+                        _sendCurrentPosition();
+                    }
+                },
+                (err) => {
+                    logPing(`GPS warning: ${err.message}`, false);
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        async function driverLogout() {
+            if (getGpsState().active) toggleGps();
+            await fetch('/api/drivers/logout', {method: 'POST'});
+            location.reload();
+        }
+
+        // --- Trip ---
+        async function startTrip() {
+            if (!_driverBusId) return alert('Please select/assign a bus first.');
+            const res = await fetch(`/api/buses/${_driverBusId}/trip/start`, {method:'POST'});
+            if (res.ok) {
+                document.getElementById('trip-active-ui').classList.remove('hidden');
+                // Automatically activate GPS share
+                if (!getGpsState().active) {
+                    toggleGps();
+                }
+            }
+        }
+
+        async function endTrip() {
+            if (!_driverBusId) return;
+            if (getGpsState().active) toggleGps();
+            await fetch(`/api/buses/${_driverBusId}/trip/end`, {method:'POST'});
+            document.getElementById('trip-active-ui').classList.add('hidden');
+        }
+
+        // --- Occupancy ---
+        async function setOccupancy(status) {
+            if (!_driverBusId) return;
+            const res = await fetch(`/api/buses/${_driverBusId}/occupancy`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({occupancy_status: status})
+            });
+            if (res.ok) {
+                document.querySelectorAll('.occ-btn').forEach(b => b.classList.remove('selected'));
+                event.currentTarget.classList.add('selected');
+            }
+        }
+
+        // --- Alerts ---
+        async function sendAlert(type, defaultMsg) {
+            if (!_driverBusId) return;
+            const msg = prompt(`Enter ${type} details:`, defaultMsg);
+            if (!msg) return;
+
+            const res = await fetch('/api/alerts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ bus_id: _driverBusId, alert_type: type, message: msg })
+            });
+            if (res.ok) {
+                alert('Alert sent successfully.');
+            }
+        }
+
+        // --- GPS ---
+        function toggleGps() {
+            const btn = document.getElementById('btn-gps');
+            const text = document.getElementById('gps-btn-text');
+            const meta = document.getElementById('gps-meta');
+            const state = getGpsState();
+
+            if (state.active) {
+                stopGpsShare();
+                btn.classList.remove('active');
+                btn.classList.add('inactive');
+                text.textContent = 'Start Sharing GPS';
+                meta.textContent = 'Not sharing location.';
+                logPing('GPS sharing stopped.', false);
+            } else {
+                if (!_driverBusId) return alert('No bus assigned.');
+                
+                const ok = startGpsShare(_driverBusId, 'driver_ping', 
+                    (res) => {
+                        meta.innerHTML = `Pings sent: <strong>${res.pingCount}</strong> | Confidence: <strong>${res.confidence}%</strong>`;
+                        const c = res.coords;
+                        updateMapLocation(c.latitude, c.longitude, c.accuracy_radius, c.speed_kmh, c.heading);
+                        document.getElementById('hud-spd').textContent = `${c.speed_kmh ? Math.round(c.speed_kmh) + ' km/h' : 'Stationary'} (${res.pingCount} pings)`;
+                        logPing(`Ping OK: ${c.latitude.toFixed(4)}, ${c.longitude.toFixed(4)} (Conf: ${res.confidence}%)`, true);
+                    },
+                    (err) => { logPing(`Error: ${err}`, false); }
+                );
+
+                if (ok) {
+                    btn.classList.remove('inactive');
+                    btn.classList.add('active');
+                    text.textContent = 'Stop Sharing GPS';
+                    meta.textContent = 'Broadcasting live location...';
+                    logPing('GPS broadcast active.', true);
+                }
+            }
+        }
+
+        function logPing(msg, ok) {
+            const log = document.getElementById('ping-log');
+            if (!log) return;
+            const div = document.createElement('div');
+            const t = new Date().toLocaleTimeString();
+            div.className = `ping-entry ${ok ? 'ok' : 'err'}`;
+            div.textContent = `[${t}] ${msg}`;
+            log.prepend(div);
+        }
+    </script>
+</body>
+</html>
+

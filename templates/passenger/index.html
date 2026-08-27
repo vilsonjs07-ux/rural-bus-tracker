@@ -1,0 +1,250 @@
+<!-- templates/passenger/index.html — Passenger Tracking UI -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger - Rural Bus Tracker</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/passenger.css">
+</head>
+<body>
+
+    <!-- Low-Bandwidth / SMS Mode Banner (hidden by default) -->
+    <div id="sms-mode-banner" class="sms-mode-banner">
+        <h3 class="text-amber mb-sm">⚠️ Low Bandwidth Detected</h3>
+        <p class="text-sm text-muted mb-md">The live map has been paused to save data. You are viewing the text-only mode.</p>
+        
+        <div class="glass-card p-md">
+            <h4 class="mb-sm">SMS Query Interface (Feature Phone Demo)</h4>
+            <div class="flex gap-sm">
+                <input type="text" id="sms-query-input" class="form-input" placeholder="e.g. BUS TN57N1234 or STOP Dindigul">
+                <button class="btn btn-primary" onclick="submitSmsQuery()">Send</button>
+            </div>
+            <pre id="sms-reply-box" class="ping-log mt-md hidden" style="height:auto; min-height:60px;"></pre>
+        </div>
+    </div>
+
+    <div class="passenger-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="logo-icon">🚌</div>
+                    <div>
+                        <h1>Rural Tracker</h1>
+                        <div class="conn-indicator" id="conn-indicator">
+                            <div class="conn-dot"></div> Live Connection
+                        </div>
+                    </div>
+                </div>
+                <div class="search-box" style="padding:0; border:none;">
+                    <input type="text" id="bus-search" placeholder="Search bus number or route..." onkeyup="filterBuses()">
+                </div>
+            </div>
+
+            <div id="alert-container"></div>
+            <div id="weather-container"></div>
+
+            <div class="sidebar-content" id="bus-list">
+                <div style="text-align:center; padding:20px; color:#64748b;">
+                    <div class="spinner"></div><br>Loading live buses...
+                </div>
+            </div>
+        </aside>
+
+        <!-- Map Area -->
+        <main style="position:relative;">
+            <!-- Text-only fallback view -->
+            <div id="text-only-view" class="p-lg hidden" style="background:var(--clr-bg-deep); height:100%; overflow-y:auto;">
+                <h2 class="mb-lg">Live Bus Status (Text Mode)</h2>
+                <div id="text-bus-list" class="flex-col gap-sm"></div>
+            </div>
+
+            <!-- Leaflet Map -->
+            <div id="map"></div>
+            
+            <button class="voice-toggle" id="voice-toggle" onclick="toggleVoiceBtn()" title="Enable Voice Announcements">
+                🔊
+            </button>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/confidence_ui.js"></script>
+    <script src="/static/js/notifications.js"></script>
+    <script src="/static/js/voice.js"></script>
+    <script src="/static/js/sms_fallback.js"></script>
+
+    <script>
+        let _allBuses = [];
+
+        async function fetchBuses() {
+            try {
+                const res = await fetch('/api/location?all=1');
+                const data = await res.json();
+                if (data.success) {
+                    _allBuses = data.buses;
+                    if (!isLowBandwidth()) {
+                        updateBusMarkers(_allBuses);
+                    }
+                    renderSidebar();
+                }
+            } catch (e) {
+                console.error("Failed to fetch buses");
+            }
+        }
+
+        function renderSidebar() {
+            const term = document.getElementById('bus-search').value.toLowerCase();
+            const list = document.getElementById('bus-list');
+            const textList = document.getElementById('text-bus-list');
+            
+            list.innerHTML = '';
+            textList.innerHTML = '';
+
+            const filtered = _allBuses.filter(b => 
+                (b.bus_number && b.bus_number.toLowerCase().includes(term)) ||
+                (b.route_name && b.route_name.toLowerCase().includes(term))
+            );
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<div class="p-md text-center text-muted">No active buses found.</div>';
+                return;
+            }
+
+            filtered.forEach(bus => {
+                // Sidebar card
+                const card = document.createElement('div');
+                card.className = 'bus-card';
+                card.onclick = () => selectBus(bus.bus_id);
+                
+                const occClass = bus.occupancy_status ? bus.occupancy_status.toLowerCase() : '';
+                
+                card.innerHTML = `
+                    <div class="bus-card-header">
+                        <div>
+                            <div class="bus-number">${bus.bus_number}</div>
+                            <div class="bus-route">${bus.route_name || ''}</div>
+                        </div>
+                        <div class="occ-dot ${occClass}" title="Occupancy: ${bus.occupancy_status}"></div>
+                    </div>
+                    <div id="conf-${bus.bus_id}"></div>
+                    <div class="eta-row">
+                        <div class="eta-label">Tracking live</div>
+                        <div class="text-xs text-muted">Age: ${bus.age_seconds}s</div>
+                    </div>
+                `;
+                list.appendChild(card);
+                
+                // Render confidence badge
+                renderConfidence(card.querySelector(`#conf-${bus.bus_id}`), bus.confidence, bus.confidence_label);
+
+                // Text-only mode card
+                const textCard = document.createElement('div');
+                textCard.className = 'glass-card p-md';
+                textCard.innerHTML = `
+                    <div class="flex justify-between items-center mb-sm">
+                        <strong class="text-primary">${bus.bus_number}</strong>
+                        <span class="badge badge-primary">${bus.occupancy_status}</span>
+                    </div>
+                    <div class="text-sm text-muted mb-sm">${bus.route_name}</div>
+                    <div class="text-xs">Confidence: ${bus.confidence}% (${bus.confidence_label})</div>
+                    <div class="text-xs text-dim">Updated ${bus.age_seconds}s ago</div>
+                `;
+                textList.appendChild(textCard);
+            });
+        }
+
+        function filterBuses() { renderSidebar(); }
+
+        async function selectBus(busId) {
+            document.querySelectorAll('.bus-card').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            if (!isLowBandwidth()) {
+                focusOnBus(busId);
+                
+                // Fetch and draw route
+                const bus = _allBuses.find(b => b.bus_id === busId);
+                if (bus) {
+                    const res = await fetch(`/api/routes/${bus.route_id}`);
+                    const data = await res.json();
+                    if (data.success && data.route.path_polyline) {
+                        drawRoute(data.route.path_polyline, 'selected-route');
+                    }
+                }
+            }
+        }
+
+        function toggleVoiceBtn() {
+            const enabled = toggleVoice();
+            const btn = document.getElementById('voice-toggle');
+            if (enabled) btn.classList.add('active');
+            else btn.classList.remove('active');
+        }
+
+        async function submitSmsQuery() {
+            const input = document.getElementById('sms-query-input');
+            const box = document.getElementById('sms-reply-box');
+            if (!input.value) return;
+            
+            box.classList.remove('hidden');
+            box.textContent = 'Sending...';
+            
+            const reply = await smsQuery(input.value);
+            box.textContent = reply;
+        }
+
+        async function checkWeather() {
+            // Check weather at map center
+            const center = MAP_DEFAULT_CENTER;
+            try {
+                const res = await fetch(`/api/weather?lat=${center[0]}&lng=${center[1]}`);
+                const data = await res.json();
+                if (data.success && data.may_delay_buses) {
+                    document.getElementById('weather-container').innerHTML = `
+                        <div class="weather-banner">
+                            ${data.alert_message}
+                        </div>
+                    `;
+                }
+            } catch(e){}
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            initVoice();
+            
+            initBandwidthMonitor(
+                () => { // low bandwidth
+                    document.getElementById('conn-indicator').innerHTML = `<div class="conn-dot offline"></div> Low Bandwidth`;
+                },
+                () => { // normal
+                    document.getElementById('conn-indicator').innerHTML = `<div class="conn-dot"></div> Live Connection`;
+                    updateBusMarkers(_allBuses); // refresh map
+                }
+            );
+
+            startAdminAlertPolling((alert) => {
+                // Show critical alerts at top of sidebar
+                const el = document.createElement('div');
+                el.className = 'alert-strip';
+                el.innerHTML = `<strong>${alert.bus_number}:</strong> ${alert.message}`;
+                document.getElementById('alert-container').prepend(el);
+                setTimeout(() => el.remove(), 15000);
+            });
+
+            fetchBuses();
+            setInterval(fetchBuses, 5000);
+            checkWeather();
+        });
+    </script>
+</body>
+</html>

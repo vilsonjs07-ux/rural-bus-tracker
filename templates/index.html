@@ -1,0 +1,105 @@
+<!-- templates/index.html — Landing Page -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dindigul District Real-Time Rural Bus Tracker</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <style>
+        .landing-hero {
+            text-align: center;
+            padding: var(--space-xl) var(--space-lg);
+            background: radial-gradient(ellipse at top, rgba(56,189,248,0.1) 0%, transparent 70%);
+        }
+        .hero-title {
+            font-size: clamp(1.6rem, 5vw, 2.5rem);
+            margin-bottom: var(--space-sm);
+            color: var(--clr-primary);
+            line-height: 1.2;
+        }
+        .hero-sub {
+            font-size: clamp(0.75rem, 3vw, 0.88rem);
+            color: var(--clr-text-muted);
+            line-height: 1.7;
+            margin-top: var(--space-sm);
+        }
+        .role-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: var(--space-lg);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: var(--space-lg);
+        }
+        .role-card {
+            padding: var(--space-xl) var(--space-lg);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--clr-text);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .role-card .icon { font-size: 3rem; margin-bottom: var(--space-sm); }
+        .role-card:hover { transform: translateY(-5px); border-color: var(--clr-primary); }
+        .role-card .btn  { width: 100%; justify-content: center; }
+
+        /* ── Mobile ─────────────────────────────────────────── */
+        @media (max-width: 600px) {
+            .landing-hero {
+                padding: var(--space-lg) var(--space-md);
+            }
+            .role-cards {
+                grid-template-columns: 1fr;
+                padding: var(--space-md);
+                gap: var(--space-md);
+            }
+            .role-card {
+                padding: var(--space-lg) var(--space-md);
+                flex-direction: row;
+                align-items: center;
+                text-align: left;
+                gap: var(--space-md);
+            }
+            .role-card .icon {
+                font-size: 2.4rem;
+                margin-bottom: 0;
+                flex-shrink: 0;
+            }
+            .role-card .btn { display: none; } /* tap the card itself */
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-hero">
+        <h1 class="hero-title">Dindigul District Rural Bus Tracker</h1>
+        <p class="hero-sub">Dindigul • Palani • Kodaikanal • Batlagundu • Oddanchatram • Natham • Vedasandur</p>
+    </div>
+
+    <div class="role-cards">
+        <a href="/passenger/" class="glass-card role-card">
+            <div class="icon">👥</div>
+            <h2>Passenger</h2>
+            <p class="text-sm text-muted">Track buses, check ETAs, and get alerts. SMS mode available.</p>
+            <div class="btn btn-primary" style="margin-top:auto">Open Passenger UI</div>
+        </a>
+
+        <a href="/driver/" class="glass-card role-card">
+            <div class="icon">🚌</div>
+            <h2>Driver</h2>
+            <p class="text-sm text-muted">Share live GPS, update occupancy, and send alerts.</p>
+            <div class="btn btn-amber" style="margin-top:auto">Open Driver UI</div>
+        </a>
+
+        <a href="/admin/" class="glass-card role-card">
+            <div class="icon">⚙️</div>
+            <h2>Admin</h2>
+            <p class="text-sm text-muted">Manage fleet, detect route deviations, and print QR codes.</p>
+            <div class="btn btn-ghost" style="margin-top:auto">Admin Login</div>
+        </a>
+    </div>
+</body>
+</html>

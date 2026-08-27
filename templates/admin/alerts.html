@@ -1,0 +1,112 @@
+﻿<!-- templates/admin/alerts.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Active Alerts - Admin</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>`n    <!-- Nav overlay -->`n    <div class="nav-overlay" id="nav-overlay" onclick="closeNav()"></div>
+    <div class="admin-layout">
+        <nav class="admin-nav" id="admin-nav">
+            <div class="nav-logo">
+                <div class="logo-mark">âš™ï¸</div>
+                <span>Fleet Admin</span>
+            </div>
+            <a href="/admin/" class="nav-link"><span class="nav-icon">ðŸ“Š</span> Overview</a>
+            <a href="/admin/buses" class="nav-link"><span class="nav-icon">ðŸšŒ</span> Buses</a>
+            <a href="/admin/routes" class="nav-link"><span class="nav-icon">ðŸ—ºï¸</span> Routes</a>
+            <a href="/admin/drivers" class="nav-link"><span class="nav-icon">ðŸ§‘â€âœˆï¸</span> Drivers</a>
+            <a href="/admin/stops" class="nav-link"><span class="nav-icon">ðŸš</span> Stops & QR</a>
+            <a href="/admin/alerts" class="nav-link active"><span class="nav-icon">ðŸš¨</span> Alerts</a>
+            <a href="/admin/trips" class="nav-link"><span class="nav-icon">ðŸ“‹</span> Trip History</a>
+            <div class="nav-footer">
+                <a href="/admin/logout" class="btn btn-ghost btn-sm w-full" style="justify-content:center">Logout</a>
+            </div>
+        </nav>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="flex items-center gap-md">
+                    <button class="btn-hamburger" onclick="openNav()" aria-label="Open menu">&#x2630;</button>
+                    <h2>System Alerts & Deviations</h2>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="table-panel">
+                    <div class="table-panel-header">
+                        <h3>Alert Logs</h3>
+                        <p class="text-xs text-muted">Auto-detected route deviations are highlighted in red.</p>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Bus</th>
+                                    <th>Type</th>
+                                    <th>Message</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in alerts %}
+                                <tr class="{% if a.alert_type == 'Route-Deviation' %}deviation-row{% endif %}">
+                                    <td>{{ a.created_at }}</td>
+                                    <td class="font-bold">{{ a.bus_number }}</td>
+                                    <td>
+                                        <span class="badge {% if a.alert_type == 'Emergency' %}badge-danger{% elif a.alert_type == 'Route-Deviation' %}badge-danger{% else %}badge-warning{% endif %}">
+                                            {{ a.alert_type }}
+                                        </span>
+                                    </td>
+                                    <td>{{ a.message }}</td>
+                                    <td>
+                                        {% if a.is_active %}
+                                            <span class="badge badge-warning animate-pulse">Unresolved</span>
+                                        {% else %}
+                                            <span class="badge badge-muted">Resolved</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if a.is_active %}
+                                            <button class="btn btn-ghost btn-sm" onclick="resolveAlert({{ a.id }})">Dismiss</button>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function resolveAlert(id) {
+            const res = await fetch(`/api/alerts/${id}/resolve`, {method: 'POST'});
+            if (res.ok) location.reload();
+        }
+    </script>
+    <script>
+        function openNav() {
+            document.getElementById('admin-nav').classList.add('open');
+            document.getElementById('nav-overlay').classList.add('visible');
+        }
+        function closeNav() {
+            document.getElementById('admin-nav').classList.remove('open');
+            document.getElementById('nav-overlay').classList.remove('visible');
+        }
+        document.querySelectorAll('.admin-nav .nav-link').forEach(function(l) {
+            l.addEventListener('click', closeNav);
+        });
+    </script></body>
+</html>
+
+

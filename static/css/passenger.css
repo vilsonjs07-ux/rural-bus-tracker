@@ -1,0 +1,344 @@
+/* passenger.css — Passenger frontend styles */
+
+.passenger-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────── */
+.sidebar {
+  background: var(--clr-bg-card);
+  border-right: 1px solid var(--clr-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--clr-border);
+  background: linear-gradient(135deg, rgba(56,189,248,0.08), transparent);
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.sidebar-logo .logo-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--clr-primary), #0ea5e9);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.sidebar-logo h1 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--clr-text);
+}
+.sidebar-logo p { font-size: 0.72rem; color: var(--clr-text-muted); }
+
+/* Connectivity indicator */
+.conn-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--clr-text-muted);
+}
+.conn-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--clr-success);
+  box-shadow: 0 0 6px var(--clr-success);
+  animation: pulse 2s infinite;
+}
+.conn-dot.offline { background: var(--clr-danger); box-shadow: 0 0 6px var(--clr-danger); animation: none; }
+
+/* Search box */
+.search-box {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--clr-border);
+}
+.search-box input {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  color: var(--clr-text);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+}
+.search-box input:focus { outline: none; border-color: var(--clr-primary); }
+.search-box input::placeholder { color: var(--clr-text-dim); }
+
+/* Sidebar scrollable content */
+.sidebar-content { flex: 1; overflow-y: auto; padding: var(--space-md); }
+
+/* Alert strip */
+.alert-strip {
+  margin: 0 var(--space-md) var(--space-md);
+  padding: 10px var(--space-md);
+  border-radius: var(--radius-sm);
+  background: rgba(239,68,68,0.12);
+  border: 1px solid rgba(239,68,68,0.25);
+  font-size: 0.82rem;
+  color: #fca5a5;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  animation: slideDown 0.4s ease;
+}
+
+/* Weather banner */
+.weather-banner {
+  margin: 0 var(--space-md) var(--space-md);
+  padding: 10px var(--space-md);
+  border-radius: var(--radius-sm);
+  background: rgba(56,189,248,0.08);
+  border: 1px solid rgba(56,189,248,0.2);
+  font-size: 0.82rem;
+  color: #7dd3fc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Bus Card in Sidebar ──────────────────────────────────────── */
+.bus-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.bus-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--clr-primary);
+  border-radius: 0 2px 2px 0;
+}
+.bus-card:hover { border-color: var(--clr-border-glow); background: rgba(56,189,248,0.05); transform: translateX(2px); }
+.bus-card.active { border-color: var(--clr-primary); background: rgba(56,189,248,0.08); }
+
+.bus-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.bus-number {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #f1f5f9;
+}
+.bus-route {
+  font-size: 0.78rem;
+  color: var(--clr-text-muted);
+  margin-top: 2px;
+}
+
+/* Confidence score display */
+.confidence-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.confidence-pct {
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-width: 36px;
+  color: var(--clr-primary);
+}
+.confidence-text {
+  font-size: 0.72rem;
+  color: var(--clr-text-dim);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ETA + feedback row */
+.eta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  margin-top: 8px;
+}
+.eta-label { font-size: 0.82rem; font-weight: 600; color: var(--clr-amber); }
+.feedback-btns { display: flex; gap: 4px; }
+.feedback-btn {
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--clr-border);
+  background: transparent;
+  color: var(--clr-text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.feedback-btn:hover { border-color: var(--clr-primary); color: var(--clr-primary); }
+.feedback-btn.sent  { border-color: var(--clr-success); color: var(--clr-success); }
+
+/* ── Map Area ─────────────────────────────────────────────────── */
+#map {
+  height: 100%;
+  background: #0d1b2a;
+}
+
+/* Voice toggle */
+.voice-toggle {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--clr-bg-card);
+  border: 1px solid var(--clr-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.4rem;
+  transition: all var(--transition);
+  box-shadow: var(--shadow-card);
+}
+.voice-toggle:hover { border-color: var(--clr-primary); box-shadow: var(--shadow-glow); }
+.voice-toggle.active { background: var(--clr-primary); border-color: var(--clr-primary); color: #0a1628; }
+
+/* SMS mode banner */
+.sms-mode-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border-bottom: 2px solid var(--clr-amber);
+  padding: var(--space-md) var(--space-lg);
+  z-index: 1001;
+  display: none;
+}
+.sms-mode-banner.visible { display: block; animation: slideDown 0.3s ease; }
+
+/* ── Leaflet Map Overrides ────────────────────────────────────── */
+.leaflet-popup-content-wrapper {
+  background: var(--clr-bg-card) !important;
+  border: 1px solid var(--clr-border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-card) !important;
+  color: var(--clr-text) !important;
+}
+.leaflet-popup-tip { background: var(--clr-bg-card) !important; }
+.leaflet-popup-content { margin: 14px !important; min-width: 200px; }
+
+.bus-marker-icon {
+  background: var(--clr-primary);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  width: 32px; height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4), 0 0 16px var(--clr-primary-glow);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+/* ── Stop Page ────────────────────────────────────────────────── */
+.stop-page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+.stop-hero {
+  text-align: center;
+  padding: var(--space-xl) var(--space-lg);
+  background: radial-gradient(ellipse at top, rgba(56,189,248,0.12) 0%, transparent 70%);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--space-lg);
+}
+.stop-icon { font-size: 3rem; margin-bottom: var(--space-md); }
+.stop-name { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+.stop-village { color: var(--clr-text-muted); font-size: 0.9rem; }
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .passenger-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    height: 100dvh; /* dynamic viewport height for mobile browsers */
+  }
+
+  /* Map fills most of the screen on mobile */
+  #map {
+    height: 55dvh;
+    min-height: 300px;
+    order: 1;
+  }
+
+  /* Sidebar becomes a bottom sheet */
+  .sidebar {
+    height: 45dvh;
+    overflow-y: auto;
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--clr-border);
+  }
+
+  /* Compact sidebar header on mobile */
+  .sidebar-header {
+    padding: var(--space-sm) var(--space-md);
+  }
+  .sidebar-logo { margin-bottom: var(--space-sm); }
+  .sidebar-logo .logo-icon { width: 34px; height: 34px; font-size: 1.1rem; }
+  .sidebar-logo h1 { font-size: 0.95rem; }
+
+  /* Compact bus cards */
+  .bus-card { padding: 10px var(--space-sm); }
+  .bus-number { font-size: 0.9rem; }
+  .feedback-btns { gap: 2px; }
+  .feedback-btn { padding: 4px 6px; font-size: 0.65rem; }
+
+  /* Voice toggle — shift left to not overlap scroll */
+  .voice-toggle { bottom: 48dvh; right: 12px; width: 44px; height: 44px; font-size: 1.2rem; }
+
+  /* SMS mode banner */
+  .sms-mode-banner { padding: var(--space-sm) var(--space-md); }
+
+  /* Stop page — full width */
+  .stop-page { padding: var(--space-md); }
+  .stop-name { font-size: 1.3rem; }
+}
+
+/* Extra-small phones */
+@media (max-width: 380px) {
+  #map { height: 50dvh; }
+  .sidebar { height: 50dvh; }
+  .voice-toggle { bottom: 52dvh; }
+}

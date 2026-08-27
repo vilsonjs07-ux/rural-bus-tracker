@@ -1,0 +1,121 @@
+<!-- templates/passenger/stop.html — QR Code Stop View -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Stop - Rural Bus Tracker</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/passenger.css">
+</head>
+<body class="p-lg">
+    <div class="stop-page">
+        <a href="/passenger/" class="btn btn-ghost mb-lg">← Back to Map</a>
+
+        <div class="glass-card p-xl text-center mb-lg" id="stop-info">
+            <div class="spinner"></div> Loading stop...
+        </div>
+
+        <h3 class="mb-md">Next Buses</h3>
+        <div id="bus-list" class="flex-col gap-sm"></div>
+    </div>
+
+    <script>
+        const token = "{{ token }}";
+
+        async function loadStop() {
+            try {
+                const res = await fetch(`/api/stops/by-token/${token}`);
+                const data = await res.json();
+                
+                if (!data.success) {
+                    document.getElementById('stop-info').innerHTML = `<div class="text-danger">Invalid or expired QR code.</div>`;
+                    return;
+                }
+
+                const stop = data.stop;
+                document.getElementById('stop-info').innerHTML = `
+                    <div style="font-size:3rem; margin-bottom:10px;">🚏</div>
+                    <h2 style="font-size:1.8rem; margin-bottom:5px;">${stop.name}</h2>
+                    <p class="text-muted">${stop.village}</p>
+                `;
+
+                const list = document.getElementById('bus-list');
+                list.innerHTML = '';
+
+                if (data.buses.length === 0) {
+                    list.innerHTML = '<div class="glass-card p-md text-center text-muted">No buses scheduled for this stop.</div>';
+                    return;
+                }
+
+                for (const bus of data.buses) {
+                    const card = document.createElement('div');
+                    card.className = 'glass-card p-md';
+                    
+                    let etaText = 'Checking live ETA...';
+                    let statusBadge = bus.is_active 
+                        ? '<span class="badge badge-success">LIVE</span>' 
+                        : `<span class="badge badge-muted">Sched: ${bus.scheduled_time.substring(0,5)}</span>`;
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center mb-sm">
+                            <h3 class="text-primary">${bus.bus_number}</h3>
+                            ${statusBadge}
+                        </div>
+                        <div class="text-sm text-muted mb-sm">${bus.route_name}</div>
+                        <div class="eta-row mt-sm" id="eta-${bus.bus_id}">
+                            <span class="text-sm text-dim">${etaText}</span>
+                        </div>
+                        <div class="flex justify-between mt-sm pt-sm" style="border-top:1px solid rgba(255,255,255,0.05)">
+                            <div class="text-xs">Occupancy: ${bus.occupancy_status}</div>
+                            <div class="feedback-btns">
+                                <button class="feedback-btn" onclick="submitFeedback(${bus.bus_id}, ${stop.stop_id}, 'not_arrived', this)">Not here yet</button>
+                                <button class="feedback-btn" onclick="submitFeedback(${bus.bus_id}, ${stop.stop_id}, 'just_passed', this)">Just passed</button>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(card);
+
+                    // Fetch live ETA if active
+                    if (bus.is_active) {
+                        fetchETA(bus.bus_id, stop.stop_id);
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function fetchETA(busId, stopId) {
+            try {
+                const res = await fetch(`/api/eta?bus_id=${busId}&stop_id=${stopId}`);
+                const data = await res.json();
+                if (data.success) {
+                    let text = data.eta_label;
+                    if (data.delay_factor > 1.2) {
+                        text += ` <span class="text-amber text-xs">(Delayed)</span>`;
+                    }
+                    document.getElementById(`eta-${busId}`).innerHTML = `<span class="text-success font-bold">${text}</span>`;
+                }
+            } catch(e) {}
+        }
+
+        async function submitFeedback(busId, stopId, type, btn) {
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ bus_id: busId, stop_id: stopId, feedback_type: type })
+                });
+                if (res.ok) {
+                    btn.classList.add('sent');
+                    btn.textContent = 'Feedback Sent ✓';
+                    btn.disabled = true;
+                }
+            } catch(e) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', loadStop);
+    </script>
+</body>
+</html>

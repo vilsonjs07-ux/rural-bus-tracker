@@ -1,0 +1,153 @@
+﻿<!-- templates/admin/buses.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Buses - Admin</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>`n    <!-- Nav overlay -->`n    <div class="nav-overlay" id="nav-overlay" onclick="closeNav()"></div>
+    <div class="admin-layout">
+        <!-- Add standard sidebar via JS or duplicate for simplicity. Duplicating for this static build. -->
+        <nav class="admin-nav" id="admin-nav">
+            <div class="nav-logo">
+                <div class="logo-mark">âš™ï¸</div>
+                <span>Fleet Admin</span>
+            </div>
+            <a href="/admin/" class="nav-link"><span class="nav-icon">ðŸ“Š</span> Overview</a>
+            <a href="/admin/buses" class="nav-link active"><span class="nav-icon">ðŸšŒ</span> Buses</a>
+            <a href="/admin/routes" class="nav-link"><span class="nav-icon">ðŸ—ºï¸</span> Routes</a>
+            <a href="/admin/drivers" class="nav-link"><span class="nav-icon">ðŸ§‘â€âœˆï¸</span> Drivers</a>
+            <a href="/admin/stops" class="nav-link"><span class="nav-icon">ðŸš</span> Stops & QR</a>
+            <a href="/admin/alerts" class="nav-link"><span class="nav-icon">ðŸš¨</span> Alerts</a>
+            <a href="/admin/trips" class="nav-link"><span class="nav-icon">ðŸ“‹</span> Trip History</a>
+            <div class="nav-footer">
+                <a href="/admin/logout" class="btn btn-ghost btn-sm w-full" style="justify-content:center">Logout</a>
+            </div>
+        </nav>
+
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div class="flex items-center gap-md">
+                    <button class="btn-hamburger" onclick="openNav()" aria-label="Open menu">&#x2630;</button>
+                    <h2>Manage Buses</h2>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <div class="table-panel">
+                    <div class="table-panel-header">
+                        <h3>Bus Fleet</h3>
+                        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Bus</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Bus Number</th>
+                                    <th>Route</th>
+                                    <th>Driver</th>
+                                    <th>Status</th>
+                                    <th>Occupancy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in buses %}
+                                <tr>
+                                    <td>{{ b.bus_id }}</td>
+                                    <td class="font-bold">{{ b.bus_number }}</td>
+                                    <td>{{ b.route_name }}</td>
+                                    <td>{{ b.driver_name or 'Unassigned' }}</td>
+                                    <td>
+                                        {% if b.is_active %}
+                                            <span class="badge badge-success">Active</span>
+                                        {% else %}
+                                            <span class="badge badge-muted">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ b.occupancy_status }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Bus Modal -->
+    <div id="add-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Add New Bus</h3>
+                <button class="modal-close" onclick="closeAddModal()">Ã—</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Bus Number (e.g. TN57 N 1234)</label>
+                    <input type="text" id="bus_num" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Route</label>
+                    <select id="route_id" class="form-select">
+                        <option value="">Select a route</option>
+                        {% for r in routes %}
+                        <option value="{{ r.route_id }}">{{ r.route_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Driver (Optional)</label>
+                    <select id="driver_id" class="form-select">
+                        <option value="">None</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.driver_id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveBus()">Save Bus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+        
+        async function saveBus() {
+            const num = document.getElementById('bus_num').value;
+            const rid = document.getElementById('route_id').value;
+            const did = document.getElementById('driver_id').value;
+            if (!num || !rid) return alert('Number and route required');
+            
+            const res = await fetch('/api/buses', {
+                method: 'POST',
+                body: JSON.stringify({ bus_number: num, route_id: rid, driver_id: did || null })
+            });
+            if (res.ok) location.reload();
+            else alert('Failed to create bus');
+        }
+    </script>
+    <script>
+        function openNav() {
+            document.getElementById('admin-nav').classList.add('open');
+            document.getElementById('nav-overlay').classList.add('visible');
+        }
+        function closeNav() {
+            document.getElementById('admin-nav').classList.remove('open');
+            document.getElementById('nav-overlay').classList.remove('visible');
+        }
+        document.querySelectorAll('.admin-nav .nav-link').forEach(function(l) {
+            l.addEventListener('click', closeNav);
+        });
+    </script></body>
+</html>
+
+

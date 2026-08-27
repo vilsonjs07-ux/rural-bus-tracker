@@ -1,0 +1,76 @@
+<!-- templates/passenger/nearby.html — Proximity stop finder -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nearby Stops - Rural Bus Tracker</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body class="p-lg">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <a href="/passenger/" class="btn btn-ghost mb-lg">← Back to Map</a>
+
+        <div class="glass-card p-lg mb-lg">
+            <h2 class="mb-md">Nearby Bus Stop Finder</h2>
+            <p class="text-sm text-muted mb-lg">Find the nearest bus stop based on your current location or by searching a village name.</p>
+            
+            <div class="flex gap-sm">
+                <button class="btn btn-primary" onclick="getLocationStops()">📍 Use My Location</button>
+            </div>
+        </div>
+
+        <div id="results" class="flex-col gap-sm"></div>
+    </div>
+
+    <script>
+        function getLocationStops() {
+            const resDiv = document.getElementById('results');
+            resDiv.innerHTML = '<div class="spinner"></div> Accessing location...';
+
+            if (!navigator.geolocation) {
+                resDiv.innerHTML = '<div class="alert-banner danger">Geolocation not supported by this browser.</div>';
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    
+                    try {
+                        const res = await fetch(`/api/stops/nearby?lat=${lat}&lng=${lng}&radius=10000`);
+                        const data = await res.json();
+                        
+                        if (data.success && data.stops.length > 0) {
+                            resDiv.innerHTML = '<h3 class="mb-md">Stops Within 10km</h3>';
+                            data.stops.forEach(s => {
+                                const card = document.createElement('div');
+                                card.className = 'glass-card p-md flex justify-between items-center';
+                                card.innerHTML = `
+                                    <div>
+                                        <strong class="text-primary" style="font-size:1.1rem">${s.name}</strong>
+                                        <div class="text-xs text-muted">${s.village}</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold text-amber">${(s.distance_m/1000).toFixed(1)} km</div>
+                                        <a href="/passenger/stop?token=${s.qr_token}" class="btn btn-ghost btn-sm mt-xs">Track Stop</a>
+                                    </div>
+                                `;
+                                resDiv.appendChild(card);
+                            });
+                        } else {
+                            resDiv.innerHTML = '<div class="glass-card p-md text-center text-muted">No stops found within 10km.</div>';
+                        }
+                    } catch (e) {
+                        resDiv.innerHTML = '<div class="alert-banner danger">Failed to fetch nearby stops.</div>';
+                    }
+                },
+                (err) => {
+                    resDiv.innerHTML = `<div class="alert-banner danger">Location access denied or timed out.</div>`;
+                }
+            );
+        }
+    </script>
+</body>
+</html>
